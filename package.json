@@ -1,0 +1,30 @@
+{
+  "name": "gappy-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gappy - AI-powered gap-time things-to-do platform for inbound travelers in Japan",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "clean": "turbo run clean",
+    "db:generate": "pnpm --filter @gappy/db generate",
+    "db:migrate": "pnpm --filter @gappy/db migrate",
+    "db:push": "pnpm --filter @gappy/db push",
+    "db:studio": "pnpm --filter @gappy/db studio"
+  },
+  "packageManager": "pnpm@8.15.0",
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "turbo": "^1.12.0",
+    "typescript": "^5.3.3"
+  }
+}

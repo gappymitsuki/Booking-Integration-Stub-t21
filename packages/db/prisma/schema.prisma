@@ -1,0 +1,98 @@
+// Gappy Database Schema
+// データベーススキーマ
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// Activity Models
+// アクティビティモデル
+// ============================================================================
+
+model Activity {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  name        String
+  description String?  @db.Text
+  area        String?  // e.g. "Shibuya", "Harajuku"
+  duration    Int?     // Duration in minutes
+
+  // Booking integration fields
+  // 予約統合フィールド
+  bookingUrl  String?  // Primary booking URL
+  externalUrl String?  // Alternative external URL
+
+  // Relations
+  bookingIntents BookingIntent[]
+
+  @@index([area])
+}
+
+// ============================================================================
+// Booking Intent Model
+// 予約インテントモデル
+// ============================================================================
+
+/// BookingIntent tracks every booking attempt by users
+/// This is crucial for PMF tracking and partner reporting
+/// ユーザーによるすべての予約試行を追跡
+/// PMFトラッキングとパートナーレポートに不可欠
+model BookingIntent {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Activity reference
+  activity   Activity @relation(fields: [activityId], references: [id])
+  activityId String
+
+  // Tracking context
+  // トラッキングコンテキスト
+  partnerId     String? // Which partner surface (if applicable)
+  sessionId     String? // Client-side session ID
+  sourceSurface String  // Where the booking was initiated: "activity_card", "activity_detail", etc.
+
+  // Booking configuration
+  // 予約設定
+  mode         String // BookingIntegrationMode: "EXTERNAL_LINK" | "INTERNAL_STUB_PAGE" | "COMING_SOON"
+  providerType String // BookingProviderType: "UNKNOWN" | "DIRECT" | "OTA" | "JTB" | "TOKYU" | "OTHER"
+
+  // Resolved booking data
+  // 解決された予約データ
+  redirectUrl  String? // For EXTERNAL_LINK mode
+  stubPagePath String? // For INTERNAL_STUB_PAGE mode
+
+  // Localization
+  locale String? // e.g. "en", "ja"
+
+  @@index([activityId])
+  @@index([createdAt])
+  @@index([sourceSurface])
+}
+
+// ============================================================================
+// Event Log Model
+// イベントログモデル
+// ============================================================================
+
+/// EventLog stores all analytics and tracking events
+/// イベントログはすべての分析とトラッキングイベントを保存
+model EventLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  type String // Event type: "BOOKING_INTENT_CREATED", "BOOKING_REDIRECT_PERFORMED", etc.
+  data Json   // Event-specific data as JSON
+
+  @@index([type])
+  @@index([createdAt])
+}
